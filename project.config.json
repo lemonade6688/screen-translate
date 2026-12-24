@@ -1,0 +1,219 @@
+{
+  "schemaVersion": 1,
+  "project": {
+    "name": "悬浮翻译",
+    "packageId": "com.screentranslator.app",
+    "language": "kotlin",
+    "ui": "compose",
+    "versionName": "0.3.3",
+    "versionCode": 7,
+    "minSdk": 29,
+    "targetSdk": 35,
+    "compileSdk": 35,
+    "jdkVersion": "17",
+    "gradleVersion": "8.9"
+  },
+  "scope": {
+    "corePositioning": "看英文网页停滚即自动整屏翻译并把中文覆盖在原文位置，只需悬浮翻译",
+    "nonGoals": [
+      "不做粘贴翻译等旁支功能",
+      "不使用无障碍服务"
+    ],
+    "offlineFirst": true
+  },
+  "build": {
+    "abiFilters": [
+      "arm64-v8a"
+    ],
+    "debugApplicationIdSuffix": "",
+    "debugVersionNameSuffix": "",
+    "manualBuildScript": null
+  },
+  "signing": {
+    "mode": "preview_isolated",
+    "debugKeystoreFile": "debug.keystore",
+    "fallbackToPreviewWhenKeyMissing": true,
+    "allowKeyInArchive": false
+  },
+  "security": {
+    "allowBackup": false,
+    "usesCleartextTraffic": false,
+    "cleartextHosts": [],
+    "allowAccessibilityService": false,
+    "jsBridgeAllowedDomains": [],
+    "encryptSecretsWithKeyStore": true,
+    "neverLogSecrets": true,
+    "storePasswordsOrCookiesExternally": false
+  },
+  "settingsSchema": {
+    "prefsFile": "settings",
+    "keys": [
+      {
+        "key": "engine_mode",
+        "group": "翻译引擎",
+        "label": "引擎模式",
+        "type": "enum",
+        "default": "OFFLINE_FIRST_API_REPLACE",
+        "allowed": [
+          "OFFLINE_FIRST_API_REPLACE",
+          "API_FIRST_OFFLINE_FALLBACK",
+          "OFFLINE_ONLY",
+          "API_ONLY"
+        ],
+        "storage": "plain",
+        "effect": "immediate"
+      },
+      {
+        "key": "theme_mode",
+        "group": "外观",
+        "label": "主题",
+        "type": "enum",
+        "default": "SYSTEM",
+        "allowed": [
+          "SYSTEM",
+          "LIGHT",
+          "DARK"
+        ],
+        "storage": "plain",
+        "effect": "immediate"
+      },
+      {
+        "key": "overlay_font",
+        "group": "悬浮层外观",
+        "label": "译文字体",
+        "type": "enum",
+        "default": "SERIF",
+        "allowed": [
+          "SERIF",
+          "SANS_MEDIUM"
+        ],
+        "legacyMap": {
+          "SANS": "SANS_MEDIUM"
+        },
+        "storage": "plain",
+        "effect": "immediate"
+      },
+      {
+        "key": "strong_occlusion_card",
+        "group": "悬浮层外观",
+        "label": "强遮挡深色卡片",
+        "type": "bool",
+        "default": false,
+        "storage": "plain",
+        "effect": "immediate"
+      },
+      {
+        "key": "api_concurrency",
+        "group": "接口配置",
+        "label": "API 并发数",
+        "type": "int",
+        "default": 6,
+        "min": 2,
+        "max": 8,
+        "storage": "plain",
+        "effect": "immediate"
+      },
+      {
+        "key": "scrim_level",
+        "group": "悬浮层外观",
+        "label": "蒙层强度",
+        "type": "enum",
+        "default": "NONE",
+        "allowed": [
+          "STRONG",
+          "MEDIUM",
+          "NONE"
+        ],
+        "storage": "plain",
+        "effect": "immediate"
+      },
+      {
+        "key": "light_text_color",
+        "group": "悬浮层外观",
+        "label": "浅色模式文字色",
+        "type": "enum",
+        "default": "INK_BLACK",
+        "allowed": [
+          "INK_BLACK",
+          "DEEP_NAVY",
+          "FOREST_GREEN",
+          "WARM_SEPIA"
+        ],
+        "storage": "plain",
+        "effect": "immediate"
+      },
+      {
+        "key": "dark_text_color",
+        "group": "悬浮层外观",
+        "label": "深色模式文字色",
+        "type": "enum",
+        "default": "WARM_GOLD",
+        "allowed": [
+          "WARM_GOLD",
+          "PURE_WHITE",
+          "ICE_CYAN"
+        ],
+        "storage": "plain",
+        "effect": "immediate"
+      },
+      {
+        "key": "api_base_url",
+        "group": "接口配置",
+        "label": "Base URL",
+        "type": "string",
+        "default": "https://api.openai.com/v1",
+        "storage": "plain",
+        "effect": "immediate"
+      },
+      {
+        "key": "api_key",
+        "group": "接口配置",
+        "label": "API Key",
+        "type": "string",
+        "default": "",
+        "storage": "keystore",
+        "effect": "immediate"
+      },
+      {
+        "key": "api_model",
+        "group": "接口配置",
+        "label": "模型名",
+        "type": "string",
+        "default": "gpt-4o-mini",
+        "storage": "plain",
+        "effect": "immediate"
+      },
+      {
+        "key": "stable_delay_ms",
+        "group": "高级参数",
+        "label": "停滚稳定延迟(ms)",
+        "type": "long",
+        "default": 900,
+        "min": 500,
+        "max": 2000,
+        "storage": "plain",
+        "effect": "immediate"
+      },
+      {
+        "key": "font_scale",
+        "group": "悬浮层外观",
+        "label": "译文缩放",
+        "type": "float",
+        "default": 1.0,
+        "storage": "plain",
+        "effect": "immediate",
+        "min": 0.8,
+        "max": 1.4
+      },
+      {
+        "key": "auto_enabled",
+        "group": "翻译引擎",
+        "label": "自动翻译开关",
+        "type": "bool",
+        "default": true,
+        "storage": "plain",
+        "effect": "restart_service"
+      }
+    ]
+  }
+}
