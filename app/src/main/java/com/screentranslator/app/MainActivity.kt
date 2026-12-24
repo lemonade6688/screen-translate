@@ -27,7 +27,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -59,6 +61,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
@@ -317,6 +320,8 @@ private fun MainScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .statusBarsPadding()
+            .navigationBarsPadding()
             .verticalScroll(rememberScrollState())
             .padding(20.dp),
     ) {
@@ -332,7 +337,7 @@ private fun MainScreen(
                 modifier = Modifier.weight(1f),
             )
             Text(
-                "v0.3.4",
+                "v0.3.5",
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Medium,
                 color = MaterialTheme.colorScheme.primary,
@@ -375,7 +380,7 @@ private fun MainScreen(
                         onClick = { triggerOfflineDownload() },
                         modifier = Modifier.fillMaxWidth(),
                     ) {
-                        Text("下载内置离线语言包（约 30 MB）")
+                        Text("下载离线语言包（约30MB）", maxLines = 1, softWrap = false)
                     }
                     Spacer(Modifier.height(6.dp))
                 }
@@ -804,8 +809,22 @@ private fun SectionTitle(text: String) {
 @Composable
 private fun StatusLine(label: String, value: String) {
     Row(modifier = Modifier.fillMaxWidth()) {
-        Text(label, modifier = Modifier.weight(1f), fontSize = 14.sp)
-        Text(value, fontWeight = FontWeight.Medium, fontSize = 14.sp)
+        Text(
+            label,
+            modifier = Modifier.weight(0.95f),
+            fontSize = 13.sp,
+            maxLines = 1,
+            softWrap = false,
+        )
+        Text(
+            value,
+            modifier = Modifier.weight(1.15f),
+            fontWeight = FontWeight.Medium,
+            fontSize = 13.sp,
+            maxLines = 1,
+            softWrap = false,
+            textAlign = TextAlign.End,
+        )
     }
     Spacer(Modifier.height(5.dp))
 }
