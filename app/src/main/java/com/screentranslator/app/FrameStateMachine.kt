@@ -206,7 +206,11 @@ object GridComparator {
         }
 
         val unmaskedRatio = unmaskedTotal.toDouble() / total
-        if (unmaskedRatio < FrameDetectConfig.MIN_UNMASKED_RATIO) {
+        // Dense full-screen cards can mask >85% of samples. Returning "unknown"
+        // there would disable hide detection forever (overlay stuck over a
+        // scrolled page), so only bail out when almost no samples remain;
+        // sustained-poll + min-show/suppression gates absorb the extra noise.
+        if (unmaskedTotal < 40) {
             return MaskedComparison(-1.0, unmaskedRatio, false, 0, 1.0)
         }
 
