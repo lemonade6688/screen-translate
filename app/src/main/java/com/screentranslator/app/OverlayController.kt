@@ -361,6 +361,10 @@ class OverlayController(private val context: Context) {
             layoutDirty = true
             if (width > 0 && height > 0) {
                 rebuildRenderCards()
+            } else {
+                // Not laid out yet: previous screen's rects must not mask the
+                // frame-diff (stale masks can re-open the self-capture loop).
+                activeCardRects = emptyList()
             }
         }
 
@@ -571,7 +575,6 @@ class OverlayController(private val context: Context) {
             // 2) Build/reuse StaticLayouts incrementally and resolve vertical collisions.
             val built = mutableListOf<RenderCard>()
             val rectSnapshot = mutableListOf<Rect>()
-            var prevBottom = -minGap
             for (d in drafts) {
                 val maxHInt = if (d.maxAllowedTextH < Float.MAX_VALUE) d.maxAllowedTextH.toInt() else Int.MAX_VALUE
                 val key = LayoutKey(
@@ -592,7 +595,15 @@ class OverlayController(private val context: Context) {
                     layoutCache[d.index] = cached
                 }
 
-                var top = max(d.top, prevBottom + minGap)
+                // Collision only against horizontally overlapping cards, so
+                // side-by-side columns are not cascaded down the screen.
+                var top = d.top
+                for (placed in built) {
+                    val horizOverlap = min(d.right, placed.rect.right) - max(d.left, placed.rect.left)
+                    if (horizOverlap > 0f) {
+                        top = max(top, placed.rect.bottom + minGap)
+                    }
+                }
                 var finalLayout = cached.layout
                 var cardH = max(d.block.box.height().toFloat(), finalLayout.height + padV * 2f)
                 if (top + cardH > viewH) {
@@ -611,7 +622,6 @@ class OverlayController(private val context: Context) {
                 }
                 val rect = RectF(d.left, top, d.right, top + cardH)
                 built.add(RenderCard(rect, finalLayout, padH, padV))
-                prevBottom = rect.bottom
             }
 
             val loc = IntArray(2)
