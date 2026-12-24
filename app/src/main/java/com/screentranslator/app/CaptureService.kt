@@ -175,16 +175,16 @@ class CaptureService : Service() {
         floatingBall.destroy()
         overlay.destroy()
         offlineEngine.close()
+        synchronized(imageLock) {
+            heldImage?.close()
+            heldImage = null
+        }
         virtualDisplay?.release()
         virtualDisplay = null
         imageReader?.close()
         imageReader = null
         mediaProjection?.stop()
         mediaProjection = null
-        synchronized(imageLock) {
-            heldImage?.close()
-            heldImage = null
-        }
         super.onDestroy()
     }
 
@@ -223,7 +223,14 @@ class CaptureService : Service() {
             null
         } ?: return
         val region = lockedRegion
-        val grid = sampleGrid(image, region)
+        val grid = try {
+            sampleGrid(image, region)
+        } catch (e: Exception) {
+            // Never leak one of the 4 reader buffers on a sampling failure;
+            // repeated leaks would stall acquireLatestImage permanently.
+            runCatching { image.close() }
+            throw e
+        }
         val now = System.currentTimeMillis()
         synchronized(imageLock) {
             heldImage?.close()
