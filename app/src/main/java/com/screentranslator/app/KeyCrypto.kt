@@ -42,6 +42,7 @@ object KeyCrypto {
         return kg.generateKey()
     }
 
+    @Synchronized
     fun encrypt(plain: String?, alias: String = DEFAULT_ALIAS): String {
         if (plain.isNullOrEmpty()) return ""
         return runCatching {
@@ -53,6 +54,7 @@ object KeyCrypto {
         }.getOrDefault("")
     }
 
+    @Synchronized
     fun decrypt(stored: String?, alias: String = DEFAULT_ALIAS): String {
         if (stored.isNullOrEmpty()) return ""
         return runCatching {
