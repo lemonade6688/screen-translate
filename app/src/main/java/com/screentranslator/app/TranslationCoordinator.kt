@@ -6,6 +6,7 @@ import android.util.LruCache
 import java.security.MessageDigest
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -66,7 +67,9 @@ class TranslationCoordinator(
             return
         }
         val startMs = SystemClock.elapsedRealtime()
-        val job = scope.launch {
+        // LAZY + assign before start: an invalidate() landing between launch
+        // and assignment must still cancel this job (no orphan API requests).
+        val job = scope.launch(start = CoroutineStart.LAZY) {
             val mode = Prefs.engineMode
             val concurrency = Prefs.apiConcurrency
             val currentTranslations = arrayOfNulls<String>(blocks.size)
@@ -190,9 +193,12 @@ class TranslationCoordinator(
                 }
                 val toRequest = mutableListOf<IndexedValue<String>>()
                 var cacheApplied = false
+                // Cache is scoped to endpoint+model: switching either must not
+                // resurrect translations produced by the previous configuration.
+                val apiCacheScope = "api:" + Prefs.apiBaseUrl.trim() + "|" + Prefs.apiModel.trim()
                 synchronized(stateLock) {
                     for (i in blocks.indices) {
-                        val hit = cache.get(cacheKey("api", blocks[i].text))
+                        val hit = cache.get(cacheKey(apiCacheScope, blocks[i].text))
                         if (!hit.isNullOrBlank()) {
                             totalCacheHits++
                             currentTranslations[i] = hit
@@ -214,7 +220,7 @@ class TranslationCoordinator(
                     concurrency = concurrency,
                     onParagraphDone = { index, translated ->
                         if (token == currentToken) {
-                            cache.put(cacheKey("api", blocks[index].text), translated)
+                            cache.put(cacheKey(apiCacheScope, blocks[index].text), translated)
                             synchronized(stateLock) {
                                 currentTranslations[index] = translated
                             }
@@ -291,6 +297,7 @@ class TranslationCoordinator(
             }
         }
         activeJob = job
+        job.start()
     }
 
     private fun cacheKey(engine: String, text: String): String {
