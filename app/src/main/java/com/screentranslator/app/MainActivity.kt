@@ -332,7 +332,7 @@ private fun MainScreen(
                 modifier = Modifier.weight(1f),
             )
             Text(
-                "v0.3.2",
+                "v0.3.4",
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Medium,
                 color = MaterialTheme.colorScheme.primary,
