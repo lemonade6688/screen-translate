@@ -247,13 +247,6 @@ class TranslationCoordinator(
                     EngineMode.OFFLINE_ONLY -> {
                         runOffline(blocks.indices.toList(), forceWaitDownload = true)
                     }
-                    EngineMode.API_ONLY -> {
-                        runApiStreaming()
-                    }
-                    EngineMode.OFFLINE_FIRST_API_REPLACE -> {
-                        runOffline(blocks.indices.toList(), forceWaitDownload = !ApiEngine.isConfigured())
-                        runApiStreaming()
-                    }
                     EngineMode.API_FIRST_OFFLINE_FALLBACK -> {
                         runApiStreaming()
                         val remaining = synchronized(stateLock) {

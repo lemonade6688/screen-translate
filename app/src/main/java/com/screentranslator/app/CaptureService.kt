@@ -76,30 +76,35 @@ class CaptureService : Service() {
     @Volatile private var lastTranslations: List<String?> = emptyList()
     @Volatile private var lastToken: Long = -1
 
-    private fun refineBlock(index: Int) {
+    private fun refineAll(auto: Boolean = false) {
         val blocks = lastBlocks
         val token = lastToken
-        val text = blocks.getOrNull(index)?.text ?: return
-        mainHandler.post { overlay.setRefining(index, true) }
+        if (blocks.isEmpty()) return
+        if (!auto) mainHandler.post { overlay.setRefiningAll(true) }
         scope.launch {
-            try {
-                val refined = ApiEngine.refine(text)
-                mainHandler.post {
-                    overlay.setRefining(index, false)
-                    if (token == coordinator.currentToken && overlay.isShowing) {
-                        val updated = lastTranslations.toMutableList()
-                        if (index in updated.indices) {
-                            updated[index] = refined
-                            lastTranslations = updated
-                            overlay.show(blocks, updated, lockedRegion)
+            var anyFail: String? = null
+            val updated = lastTranslations.toMutableList()
+            // Parallel 35B refine, replace per block as each returns.
+            val jobs = blocks.indices.map { index ->
+                launch {
+                    try {
+                        val refined = ApiEngine.refine(blocks[index].text)
+                        mainHandler.post {
+                            if (token == coordinator.currentToken && overlay.isShowing) {
+                                if (index in updated.indices) {
+                                    updated[index] = refined
+                                    lastTranslations = updated.toList()
+                                    overlay.show(blocks, updated.toList(), lockedRegion)
+                                }
+                            }
                         }
-                    }
+                    } catch (e: Exception) { anyFail = e.message }
                 }
-            } catch (e: Exception) {
-                mainHandler.post {
-                    overlay.setRefining(index, false)
-                    toast("精翻失败：${e.message}")
-                }
+            }
+            jobs.forEach { it.join() }
+            mainHandler.post {
+                overlay.setRefiningAll(false)
+                if (!auto && anyFail != null) toast("精翻失败：$anyFail")
             }
         }
     }
@@ -111,7 +116,7 @@ class CaptureService : Service() {
         activeInstance = this
         Prefs.init(this)
         overlay = OverlayController(this)
-        overlay.onRefine = { index -> refineBlock(index) }
+        overlay.onRefineAll = { refineAll() }
         offlineEngine = OfflineEngine()
         coordinator = TranslationCoordinator(scope, offlineEngine)
         floatingBall = FloatingBall(this, ballCallbacks)
@@ -386,6 +391,11 @@ class CaptureService : Service() {
                     onComplete = { completeToken, _ ->
                         if (completeToken == coordinator.currentToken) {
                             stateMachine.onTranslationFinished(completeToken, "completed_empty")
+                            if (Prefs.refineMode == RefineMode.AUTO &&
+                                Prefs.engineMode != EngineMode.OFFLINE_ONLY
+                            ) {
+                                refineAll(auto = true)
+                            }
                         }
                     },
                     onError = { errorToken, message ->

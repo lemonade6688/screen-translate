@@ -238,12 +238,12 @@ private fun MainScreen(
         }
     }
 
-    var engineMode by remember { mutableStateOf(Prefs.engineMode) }
     var baseUrl by remember { mutableStateOf(Prefs.apiBaseUrl) }
     var apiKey by remember { mutableStateOf(Prefs.apiKey) }
     var model by remember { mutableStateOf(Prefs.apiModel) }
     var translateKey by remember { mutableStateOf(Prefs.translateApiKey) }
     var translateModel by remember { mutableStateOf(Prefs.translateModelChoice) }
+    var refineMode by remember { mutableStateOf(Prefs.refineMode) }
     var delayMs by remember {
         mutableFloatStateOf(
             Prefs.stableDelayMs
@@ -307,9 +307,9 @@ private fun MainScreen(
     }
 
     val offlineStatusText = when {
-        offlineReady -> "已就绪（断网可用）"
-        offlineDownloading -> "正在下载语言包…"
-        else -> "未下载（按需联网下载一次）"
+        offlineReady -> "已就绪"
+        offlineDownloading -> "下载中…"
+        else -> "未下载"
     }
 
     val cardShape = RoundedCornerShape(16.dp)
@@ -340,7 +340,7 @@ private fun MainScreen(
                 modifier = Modifier.weight(1f),
             )
             Text(
-                "v0.3.7",
+                "v0.3.8",
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Medium,
                 color = MaterialTheme.colorScheme.primary,
@@ -364,8 +364,8 @@ private fun MainScreen(
             Column(modifier = Modifier.padding(16.dp)) {
                 Text("运行状态", fontWeight = FontWeight.Bold, fontSize = 16.sp)
                 Spacer(Modifier.height(10.dp))
-                StatusLine("悬浮窗权限", if (overlayGranted) "已授予" else "未授予（启动时引导）")
-                StatusLine("内置离线引擎（英→中）", offlineStatusText)
+                StatusLine("悬浮窗权限", if (overlayGranted) "已授予" else "未授予")
+                StatusLine("离线引擎", offlineStatusText)
                 if (offlineDownloading) {
                     Spacer(Modifier.height(4.dp))
                     LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
@@ -383,13 +383,13 @@ private fun MainScreen(
                         onClick = { triggerOfflineDownload() },
                         modifier = Modifier.fillMaxWidth(),
                     ) {
-                        Text("下载离线语言包（约30MB）", maxLines = 1, softWrap = false)
+                        Text("下载离线包（约30MB）", maxLines = 1, softWrap = false)
                     }
                     Spacer(Modifier.height(6.dp))
                 }
-                StatusLine("B站翻译（免 Key）", "已启用 · 2B快翻/35B兜底")
-                StatusLine("自有 AI（可选）", if (apiKey.isNotBlank()) "已填写" else "未填写，不影响使用")
-                StatusLine("悬浮翻译服务", if (running) "运行中" else "未启动")
+                StatusLine("B站翻译", "已启用")
+                StatusLine("自有 AI", if (apiKey.isNotBlank()) "已填写" else "未填写")
+                StatusLine("翻译服务", if (running) "运行中" else "未启动")
             }
         }
         Spacer(Modifier.height(16.dp))
@@ -644,50 +644,11 @@ private fun MainScreen(
         }
         Spacer(Modifier.height(20.dp))
 
-        // ------------------------------------------ Translation engine priority
-        SectionTitle("翻译引擎")
-        Spacer(Modifier.height(4.dp))
-        Text(
-            "主力：B站 Index-Translate，2B 快翻 → 35B 兜底，免填 Key；再失败走自有 AI（可选）；最后本地离线兜底。",
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            fontSize = 12.5.sp,
-        )
-        Spacer(Modifier.height(4.dp))
-        EngineMode.values().forEach { mode ->
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .selectable(selected = engineMode == mode) {
-                        engineMode = mode
-                        Prefs.engineMode = mode
-                    }
-                    .padding(vertical = 3.dp),
-            ) {
-                RadioButton(
-                    selected = engineMode == mode,
-                    onClick = {
-                        engineMode = mode
-                        Prefs.engineMode = mode
-                    },
-                )
-                Text(mode.label, fontSize = 14.5.sp)
-            }
-        }
-        Spacer(Modifier.height(2.dp))
-        Text(
-            engineModeDescription(engineMode),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            fontSize = 12.5.sp,
-            modifier = Modifier.padding(start = 12.dp),
-        )
-        Spacer(Modifier.height(16.dp))
-
         // ------------------------------------------ Translation (X Lite style)
         SectionTitle("翻译（已自动配置）")
         Spacer(Modifier.height(4.dp))
         Text(
-            "B站 Index-Translate 已自动配置：自动=2B快翻，点译文卡「✦ 精翻」切35B重翻；失败走自有 AI（可选），最后本地离线兜底。",
+            "B站快翻已自动配置，免填 Key。",
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontSize = 12.5.sp,
         )
@@ -738,6 +699,34 @@ private fun MainScreen(
                 },
             )
         }
+        Spacer(Modifier.height(8.dp))
+        Text("精翻", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Spacer(Modifier.height(4.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            RefineMode.values().forEach { option ->
+                FilterChip(
+                    selected = refineMode == option,
+                    onClick = {
+                        refineMode = option
+                        Prefs.refineMode = option
+                    },
+                    colors = chipColors,
+                    label = { Text(option.label, fontSize = 13.sp, maxLines = 1) },
+                )
+            }
+        }
+        Text(
+            when (refineMode) {
+                RefineMode.SCREEN -> "手动：点按钮整屏精翻。"
+                RefineMode.AUTO -> "自动：2B 先上，35B 后换。"
+                RefineMode.OFF -> "不精翻，只快翻。"
+            },
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            fontSize = 12.sp,
+        )
         Spacer(Modifier.height(16.dp))
 
         // ------------------------------------------ API settings
@@ -848,7 +837,7 @@ private fun MainScreen(
                 Text("使用说明", fontWeight = FontWeight.Bold, fontSize = 16.sp)
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    "• 翻译链：B站 Index-Translate 2B 快翻 → 35B 兜底（免 Key）→ 自有 AI（可选）→ 本地离线兜底；引擎模式可在上方或悬浮菜单随时切换。\n" +
+                    "• 快翻优先，离线兜底；精翻手动/自动/不。\n" +
                         "• 局部区域持续翻译：框选指定区域后仅监测该区域画面变化，区域外干扰不影响重译；悬浮球会显示「译·区」。\n" +
                         "• 单击单次模式：单击悬浮球立即翻译一次，再点收起译文；长按悬浮球滑出菜单。\n" +
                         "• 视觉排版：采用 Claude 暖色纸墨配色与人文衬线字体（可切换现代黑体），多行段落带赤陶色引导边。\n" +
@@ -862,12 +851,6 @@ private fun MainScreen(
     }
 }
 
-private fun engineModeDescription(mode: EngineMode): String = when (mode) {
-    EngineMode.OFFLINE_FIRST_API_REPLACE -> "先用内置离线模型快速上屏，再并发请求 B站翻译替换为更地道译文。"
-    EngineMode.API_FIRST_OFFLINE_FALLBACK -> "优先 B站快翻（2B→35B，免 Key），失败走自有 AI（可选），断网/报错自动切本地离线兜底。"
-    EngineMode.OFFLINE_ONLY -> "全程只使用内置离线模型，完全不出设备（需先下载离线语言包）。"
-    EngineMode.API_ONLY -> "仅使用在线翻译（B站快翻→自有 AI），失败时直接提示错误，不回退到离线。"
-}
 
 @Composable
 private fun SectionTitle(text: String) {

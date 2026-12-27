@@ -59,14 +59,14 @@ class OverlayController(private val context: Context) {
     var activeCardRects: List<Rect> = emptyList()
         private set
 
-    /** ✦ 精翻 tapped on card [index]; 2B text stays until 35B replaces it. */
-    var onRefine: ((Int) -> Unit)? = null
-    private val refiningIndices = mutableSetOf<Int>()
-    private val chipViews = mutableListOf<TextView>()
+    /** ✦ 整屏精翻 tapped; 2B text stays until 35B replaces it. */
+    var onRefineAll: (() -> Unit)? = null
+    private var refiningAll = false
+    private var refineButton: TextView? = null
 
-    fun setRefining(index: Int, refining: Boolean) {
-        if (refining) refiningIndices.add(index) else refiningIndices.remove(index)
-        syncChips()
+    fun setRefiningAll(refining: Boolean) {
+        refiningAll = refining
+        syncRefineButton()
     }
 
     fun getScrimBlend(): ScrimBlend = ScrimBlend(
@@ -132,53 +132,44 @@ class OverlayController(private val context: Context) {
             }
         }
         overlayView.invalidate()
-        overlayView.post { syncChips() }
+        overlayView.post { syncRefineButton() }
     }
 
-    private fun syncChips() {
-        val overlayView = view
-        val cards = if (isShowing && overlayView != null) overlayView.cardChips() else emptyList()
-        // Reuse/create chip windows anchored inside each card's top-right.
-        while (chipViews.size > cards.size) {
-            val v = chipViews.removeAt(chipViews.lastIndex)
-            runCatching { windowManager.removeView(v) }
-        }
-        cards.forEachIndexed { pos, (index, rect) ->
-            val chipW = (62 * density).toInt()
-            val chipH = (24 * density).toInt()
-            val chip = if (pos < chipViews.size) chipViews[pos] else TextView(context).also { created ->
-                created.gravity = Gravity.CENTER
-                created.textSize = 11f
-                created.setTextColor(Color.rgb(201, 100, 66))
-                created.background = GradientDrawable().apply {
-                    cornerRadius = 12f * density
-                    setColor(Color.argb(217, 252, 251, 248))
-                    setStroke((1f * density).toInt(), Color.argb(160, 201, 100, 66))
-                }
-                val params = WindowManager.LayoutParams(
-                    chipW, chipH, overlayType(),
-                    WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-                        WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
-                    PixelFormat.TRANSLUCENT,
-                ).apply { gravity = Gravity.TOP or Gravity.START }
-                windowManager.addView(created, params)
-                chipViews.add(created)
+    private fun syncRefineButton() {
+        val show = isShowing && Prefs.refineMode == RefineMode.SCREEN
+        if (!show) { removeRefineButton(); return }
+        val btnW = (112 * density).toInt()
+        val btnH = (36 * density).toInt()
+        val btn = refineButton ?: TextView(context).also { created ->
+            created.gravity = Gravity.CENTER
+            created.textSize = 13f
+            created.setTextColor(Color.rgb(255, 255, 255))
+            created.background = GradientDrawable().apply {
+                cornerRadius = 18f * density
+                setColor(Color.argb(242, 201, 100, 66))
             }
-            chip.text = if (index in refiningIndices) "精翻中…" else "✦ 精翻"
-            chip.setOnClickListener { if (index !in refiningIndices) onRefine?.invoke(index) }
-            val params = chip.layoutParams as WindowManager.LayoutParams
-            params.x = (rect.right - chipW - 4 * density).toInt().coerceAtLeast(0)
-            params.y = (rect.top + 3 * density).toInt().coerceAtLeast(0)
-            params.width = chipW
-            params.height = chipH
-            runCatching { windowManager.updateViewLayout(chip, params) }
+            val dm = context.resources.displayMetrics
+            val params = WindowManager.LayoutParams(
+                btnW, btnH, overlayType(),
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                    WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+                PixelFormat.TRANSLUCENT,
+            ).apply {
+                gravity = Gravity.TOP or Gravity.START
+                x = (dm.widthPixels - btnW) / 2
+                y = dm.heightPixels - btnH - (72 * density).toInt()
+            }
+            windowManager.addView(created, params)
+            refineButton = created
         }
+        btn.text = if (refiningAll) "精翻中…" else "✦ 整屏精翻"
+        btn.setOnClickListener { if (!refiningAll) onRefineAll?.invoke() }
     }
 
-    private fun removeChips() {
-        chipViews.forEach { runCatching { windowManager.removeView(it) } }
-        chipViews.clear()
-        refiningIndices.clear()
+    private fun removeRefineButton() {
+        refineButton?.let { runCatching { windowManager.removeView(it) } }
+        refineButton = null
+        refiningAll = false
     }
 
     fun applyTheme() {
@@ -195,16 +186,18 @@ class OverlayController(private val context: Context) {
     }
 
     fun hide() {
-        removeChips()
+        removeRefineButton()
         val overlayView = view ?: return
         isShowing = false
         activeCardRects = emptyList()
-        if (overlayView.visibility != View.VISIBLE) return
-        fadeTo(overlayView, 0f, hideOnEnd = true)
+        // Immediate hide on scroll: no fade, no ghost cards lagging behind.
+        fadeAnimator?.cancel()
+        overlayView.alpha = 0f
+        overlayView.visibility = View.GONE
     }
 
     fun destroy() {
-        removeChips()
+        removeRefineButton()
         fadeAnimator?.cancel()
         view?.let { runCatching { windowManager.removeView(it) } }
         view = null
@@ -794,6 +787,7 @@ class OverlayController(private val context: Context) {
                 )
                 canvas.drawRoundRect(shadowRect, cardRadius + innerExpand, cardRadius + innerExpand, shadowInnerPaint)
 
+                canvas.drawRoundRect(r, cardRadius, cardRadius, bgPaint)
                 canvas.drawRoundRect(r, cardRadius, cardRadius, bgPaint)
                 canvas.drawRoundRect(r, cardRadius, cardRadius, borderPaint)
 

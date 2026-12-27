@@ -493,10 +493,6 @@ class FloatingBall(
         }
 
         addDivider()
-        menu.addView(item("引擎：${callbacks.engineModeLabel()}") { view ->
-            view.text = "引擎：${callbacks.onCycleEngine()}"
-        })
-        itemCount++
         menu.addView(item("设置") {
             hideMenu()
             callbacks.onOpenSettings()

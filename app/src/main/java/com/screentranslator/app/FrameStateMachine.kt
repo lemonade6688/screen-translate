@@ -8,16 +8,16 @@ import kotlin.math.roundToInt
  * overlay masking, and state transitions.
  */
 object FrameDetectConfig {
-    const val POLL_INTERVAL_MS = 250L
+    const val POLL_INTERVAL_MS = 180L
     const val STARTUP_GRACE_MS = 1500L
-    const val DEFAULT_STABLE_DELAY_MS = 900L
-    const val MIN_STABLE_DELAY_MS = 500L
+    const val DEFAULT_STABLE_DELAY_MS = 600L
+    const val MIN_STABLE_DELAY_MS = 300L
     const val MAX_STABLE_DELAY_MS = 2000L
 
     const val PIXEL_CHANNEL_THRESHOLD = 24
     const val SETTLE_CHANGE_THRESHOLD = 0.03
     const val ADJACENT_STILL_THRESHOLD = 0.01
-    const val ADJACENT_STILL_FRAMES = 3
+    const val ADJACENT_STILL_FRAMES = 2
     const val RETRANSLATE_MIN_DIFF = 0.08
 
     const val SHOWING_SUSTAINED_DIFF_THRESHOLD = 0.12
@@ -25,9 +25,9 @@ object FrameDetectConfig {
     const val SHOWING_OVERRIDE_DIFF_THRESHOLD = 0.25
     const val SHOWING_OVERRIDE_POLLS = 2
 
-    const val MIN_SHOW_DURATION_MS = 2500L
+    const val MIN_SHOW_DURATION_MS = 900L
     const val MAX_SHOW_EXTENSION_MS = 6000L
-    const val UPDATE_SUPPRESSION_MS = 1200L
+    const val UPDATE_SUPPRESSION_MS = 600L
     const val OVERLAY_HIDE_SETTLE_MS = 280L
 
     const val MIN_UNMASKED_RATIO = 0.15
@@ -718,6 +718,17 @@ class FrameStateMachine(private val log: (String) -> Unit) {
         }
 
         if (inMinShow || inSuppress) {
+            if (comp.scrollDetected && comp.unmaskedDiff > 0.05) {
+                hideFromShowingLocked(
+                    reason = "scroll_shift_immediate",
+                    diff = comp.unmaskedDiff,
+                    shiftRows = comp.shiftRows,
+                    nowMs = nowMs,
+                    autoEnabled = autoEnabled,
+                    grid = grid,
+                )
+                return FrameAction.HideOverlayAndCancel
+            }
             if (comp.unmaskedDiff > FrameDetectConfig.SHOWING_OVERRIDE_DIFF_THRESHOLD) {
                 if (comp.scrollDetected) {
                     hideFromShowingLocked(

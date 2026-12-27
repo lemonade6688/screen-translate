@@ -11,11 +11,10 @@ object Prefs {
     private fun prefs(context: Context): SharedPreferences =
         context.getSharedPreferences(NAME, Context.MODE_PRIVATE)
 
+    // Fixed chain 2B -> 35B -> own AI -> offline; no user engine choice.
     var engineMode: EngineMode
-        get() = runCatching {
-            EngineMode.valueOf(prefsHolder.getString(KEY_MODE, null) ?: "")
-        }.getOrDefault(EngineMode.API_FIRST_OFFLINE_FALLBACK).let { if (it == EngineMode.OFFLINE_FIRST_API_REPLACE) EngineMode.API_FIRST_OFFLINE_FALLBACK else it }
-        set(value) = prefsHolder.edit().putString(KEY_MODE, value.name).apply()
+        get() = EngineMode.API_FIRST_OFFLINE_FALLBACK
+        set(@Suppress("UNUSED_PARAMETER") value) = Unit
 
     var themeMode: ThemeMode
         get() = runCatching {
@@ -48,7 +47,7 @@ object Prefs {
     var scrimLevel: ScrimLevel
         get() = runCatching {
             ScrimLevel.valueOf(prefsHolder.getString(KEY_SCRIM_LEVEL, null) ?: "")
-        }.getOrDefault(ScrimLevel.NONE)
+        }.getOrDefault(ScrimLevel.MEDIUM)
         set(value) = prefsHolder.edit().putString(KEY_SCRIM_LEVEL, value.name).apply()
 
     var lightTextColor: LightTextColor
@@ -139,6 +138,7 @@ object Prefs {
     /** How long the screen must stay still before auto translation fires. */
     var stableDelayMs: Long
         get() = prefsHolder.getLong(KEY_DELAY, FrameDetectConfig.DEFAULT_STABLE_DELAY_MS)
+            .let { if (it == 900L) FrameDetectConfig.DEFAULT_STABLE_DELAY_MS else it }
             .coerceIn(FrameDetectConfig.MIN_STABLE_DELAY_MS, FrameDetectConfig.MAX_STABLE_DELAY_MS)
         set(value) = prefsHolder.edit().putLong(
             KEY_DELAY,
@@ -153,7 +153,14 @@ object Prefs {
         get() = prefsHolder.getBoolean(KEY_AUTO, true)
         set(value) = prefsHolder.edit().putBoolean(KEY_AUTO, value).apply()
 
+    var refineMode: RefineMode
+        get() = runCatching {
+            RefineMode.valueOf(prefsHolder.getString(KEY_REFINE_MODE, null) ?: "")
+        }.getOrDefault(RefineMode.SCREEN)
+        set(value) = prefsHolder.edit().putString(KEY_REFINE_MODE, value.name).apply()
+
     private const val KEY_MODE = "engine_mode"
+    private const val KEY_REFINE_MODE = "refine_mode"
     private const val KEY_THEME = "theme_mode"
     private const val KEY_OVERLAY_FONT = "overlay_font"
     private const val KEY_STRONG_OCCLUSION = "strong_occlusion_card"
