@@ -138,7 +138,7 @@ object Prefs {
     /** How long the screen must stay still before auto translation fires. */
     var stableDelayMs: Long
         get() = prefsHolder.getLong(KEY_DELAY, FrameDetectConfig.DEFAULT_STABLE_DELAY_MS)
-            .let { if (it == 900L) FrameDetectConfig.DEFAULT_STABLE_DELAY_MS else it }
+            .let { if (it == 900L || it == 600L) FrameDetectConfig.DEFAULT_STABLE_DELAY_MS else it }
             .coerceIn(FrameDetectConfig.MIN_STABLE_DELAY_MS, FrameDetectConfig.MAX_STABLE_DELAY_MS)
         set(value) = prefsHolder.edit().putLong(
             KEY_DELAY,

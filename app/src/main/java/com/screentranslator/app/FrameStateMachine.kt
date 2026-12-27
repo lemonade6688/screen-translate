@@ -8,16 +8,16 @@ import kotlin.math.roundToInt
  * overlay masking, and state transitions.
  */
 object FrameDetectConfig {
-    const val POLL_INTERVAL_MS = 180L
+    const val POLL_INTERVAL_MS = 100L
     const val STARTUP_GRACE_MS = 1500L
-    const val DEFAULT_STABLE_DELAY_MS = 600L
-    const val MIN_STABLE_DELAY_MS = 300L
+    const val DEFAULT_STABLE_DELAY_MS = 350L
+    const val MIN_STABLE_DELAY_MS = 150L
     const val MAX_STABLE_DELAY_MS = 2000L
 
     const val PIXEL_CHANNEL_THRESHOLD = 24
     const val SETTLE_CHANGE_THRESHOLD = 0.03
-    const val ADJACENT_STILL_THRESHOLD = 0.01
-    const val ADJACENT_STILL_FRAMES = 2
+    const val ADJACENT_STILL_THRESHOLD = 0.02
+    const val ADJACENT_STILL_FRAMES = 1
     const val RETRANSLATE_MIN_DIFF = 0.08
 
     const val SHOWING_SUSTAINED_DIFF_THRESHOLD = 0.12
@@ -578,10 +578,10 @@ class FrameStateMachine(private val log: (String) -> Unit) {
         }
 
         val adjDiff = GridComparator.maskedDiff(prev, grid, ballRects)
-        val anchorDiff = GridComparator.maskedDiff(settleAnchorGrid, grid, ballRects)
-        if (adjDiff > FrameDetectConfig.SETTLE_CHANGE_THRESHOLD ||
-            anchorDiff > FrameDetectConfig.SETTLE_CHANGE_THRESHOLD
-        ) {
+        // Anchor diff must not reset the settle timer: inertial-scroll decay and
+        // lazy-loaded images keep cumulative diff > threshold and would restart
+        // the delay forever. Only adjacent-frame change resets it.
+        if (adjDiff > FrameDetectConfig.SETTLE_CHANGE_THRESHOLD) {
             settleAnchorGrid = grid
             lastLargeChangeMs = nowMs
             consecutiveStillAdjacentFrames = 0
