@@ -14,7 +14,7 @@ object Prefs {
     var engineMode: EngineMode
         get() = runCatching {
             EngineMode.valueOf(prefsHolder.getString(KEY_MODE, null) ?: "")
-        }.getOrDefault(EngineMode.OFFLINE_FIRST_API_REPLACE)
+        }.getOrDefault(EngineMode.API_FIRST_OFFLINE_FALLBACK).let { if (it == EngineMode.OFFLINE_FIRST_API_REPLACE) EngineMode.API_FIRST_OFFLINE_FALLBACK else it }
         set(value) = prefsHolder.edit().putString(KEY_MODE, value.name).apply()
 
     var themeMode: ThemeMode

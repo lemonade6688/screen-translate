@@ -63,12 +63,13 @@ object ApiEngine {
 
     private val jsonMedia = "application/json; charset=utf-8".toMediaType()
 
-    fun isConfigured(): Boolean = Prefs.apiKey.isNotBlank() && Prefs.apiModel.isNotBlank()
+    // Bilibili Index-Translate is pinned primary (no key needed); own AI optional.
+    fun isConfigured(): Boolean = true
+    fun ownAiConfigured(): Boolean = Prefs.apiKey.isNotBlank() && Prefs.apiModel.isNotBlank()
 
     /** Lightweight HEAD warmup against the base URL to pre-establish TLS/HTTP2. */
     fun warmupConnection(scope: CoroutineScope) {
-        val base = Prefs.apiBaseUrl.trim().trimEnd('/')
-        if (!base.startsWith("http://") && !base.startsWith("https://")) return
+        val base = "https://index-translate.bilibili.com"
         scope.launch(Dispatchers.IO) {
             runCatching {
                 val req = Request.Builder().url(base).head().build()
@@ -214,71 +215,64 @@ object ApiEngine {
         }
     }
 
+    private data class Endpoint(val url: String, val key: String, val model: String, val browserUa: Boolean)
+
+    private fun endpoints(): List<Endpoint> {
+        val list = mutableListOf(
+            Endpoint("https://index-translate.bilibili.com/v1/chat/completions", "dummy", "Index-Translate-2B", true),
+            Endpoint("https://index-translate.bilibili.com/v1/chat/completions", "dummy", "Index-Translate-35B-A3B", true),
+        )
+        if (ownAiConfigured()) {
+            val base = Prefs.apiBaseUrl.trim().trimEnd('/')
+            if (base.startsWith("http")) list.add(Endpoint("$base/chat/completions", Prefs.apiKey, Prefs.apiModel, false))
+        }
+        return list
+    }
+
     private suspend fun executeSingleRequest(text: String): String {
-        val base = Prefs.apiBaseUrl.trim().trimEnd('/')
+        var last: Exception? = null
+        for (ep in endpoints()) {
+            try { return executeAt(ep, text) }
+            catch (ce: CancellationException) { throw ce }
+            catch (e: Exception) { last = e }
+        }
+        throw last ?: IOException("翻译失败")
+    }
+
+    private suspend fun executeAt(ep: Endpoint, text: String): String {
         val maxTokens = (text.length * 2 + 96).coerceIn(128, 1200)
         val body = JSONObject().apply {
-            put("model", Prefs.apiModel)
+            put("model", ep.model)
             put("temperature", 0.1)
             put("max_tokens", maxTokens)
-            put(
-                "messages",
-                JSONArray()
-                    .put(JSONObject().put("role", "system").put("content", SYSTEM_PROMPT))
-                    .put(JSONObject().put("role", "user").put("content", text)),
-            )
+            put("messages", JSONArray()
+                .put(JSONObject().put("role", "system").put("content", SYSTEM_PROMPT))
+                .put(JSONObject().put("role", "user").put("content", text)))
         }
-        val request = Request.Builder()
-            .url("$base/chat/completions")
-            .header("Authorization", "Bearer ${Prefs.apiKey}")
+        val builder = Request.Builder().url(ep.url)
+            .header("Authorization", "Bearer ${ep.key}")
             .header("Content-Type", "application/json")
-            .post(body.toString().toRequestBody(jsonMedia))
-            .build()
-
+        if (ep.browserUa) builder.header("User-Agent", "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36")
+        val request = builder.post(body.toString().toRequestBody(jsonMedia)).build()
         val call = client.newCall(request)
         return suspendCancellableCoroutine { cont ->
-            cont.invokeOnCancellation {
-                runCatching { call.cancel() }
-            }
+            cont.invokeOnCancellation { runCatching { call.cancel() } }
             call.enqueue(object : Callback {
-                override fun onFailure(call: Call, e: IOException) {
-                    if (cont.isActive) cont.resumeWithException(e)
-                }
-
+                override fun onFailure(call: Call, e: IOException) { if (cont.isActive) cont.resumeWithException(e) }
                 override fun onResponse(call: Call, response: Response) {
                     response.use { resp ->
                         val responseText = resp.body?.string().orEmpty()
                         if (!resp.isSuccessful) {
-                            if (cont.isActive) {
-                                cont.resumeWithException(
-                                    HttpFailure(
-                                        resp.code,
-                                        "API HTTP ${resp.code}: ${responseText.take(180)}",
-                                    )
-                                )
-                            }
+                            if (cont.isActive) cont.resumeWithException(HttpFailure(resp.code, "API HTTP ${resp.code}: ${responseText.take(180)}"))
                             return
                         }
                         try {
-                            val content = JSONObject(responseText)
-                                .getJSONArray("choices")
-                                .getJSONObject(0)
-                                .getJSONObject("message")
-                                .getString("content")
-                                .trim()
-                            if (content.isEmpty()) {
-                                if (cont.isActive) {
-                                    cont.resumeWithException(IOException("API 返回内容为空"))
-                                }
-                            } else if (cont.isActive) {
-                                cont.resume(content)
-                            }
+                            val content = JSONObject(responseText).getJSONArray("choices").getJSONObject(0)
+                                .getJSONObject("message").getString("content").trim()
+                            if (content.isEmpty()) { if (cont.isActive) cont.resumeWithException(IOException("API 返回内容为空")) }
+                            else if (cont.isActive) cont.resume(content)
                         } catch (e: Exception) {
-                            if (cont.isActive) {
-                                cont.resumeWithException(
-                                    IOException("API 响应解析失败：${e.message}")
-                                )
-                            }
+                            if (cont.isActive) cont.resumeWithException(IOException("API 响应解析失败：${e.message}"))
                         }
                     }
                 }
