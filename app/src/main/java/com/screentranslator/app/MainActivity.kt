@@ -46,6 +46,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Slider
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
@@ -241,6 +242,8 @@ private fun MainScreen(
     var baseUrl by remember { mutableStateOf(Prefs.apiBaseUrl) }
     var apiKey by remember { mutableStateOf(Prefs.apiKey) }
     var model by remember { mutableStateOf(Prefs.apiModel) }
+    var translateKey by remember { mutableStateOf(Prefs.translateApiKey) }
+    var translateModel by remember { mutableStateOf(Prefs.translateModelChoice) }
     var delayMs by remember {
         mutableFloatStateOf(
             Prefs.stableDelayMs
@@ -337,7 +340,7 @@ private fun MainScreen(
                 modifier = Modifier.weight(1f),
             )
             Text(
-                "v0.3.5",
+                "v0.3.7",
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Medium,
                 color = MaterialTheme.colorScheme.primary,
@@ -384,7 +387,8 @@ private fun MainScreen(
                     }
                     Spacer(Modifier.height(6.dp))
                 }
-                StatusLine("API 配置", if (apiKey.isNotBlank()) "已填写" else "未填写")
+                StatusLine("B站翻译（免 Key）", "已启用 · 2B快翻/35B兜底")
+                StatusLine("自有 AI（可选）", if (apiKey.isNotBlank()) "已填写" else "未填写，不影响使用")
                 StatusLine("悬浮翻译服务", if (running) "运行中" else "未启动")
             }
         }
@@ -641,7 +645,13 @@ private fun MainScreen(
         Spacer(Modifier.height(20.dp))
 
         // ------------------------------------------ Translation engine priority
-        SectionTitle("翻译引擎优先级")
+        SectionTitle("翻译引擎")
+        Spacer(Modifier.height(4.dp))
+        Text(
+            "主力：B站 Index-Translate，2B 快翻 → 35B 兜底，免填 Key；再失败走自有 AI（可选）；最后本地离线兜底。",
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            fontSize = 12.5.sp,
+        )
         Spacer(Modifier.height(4.dp))
         EngineMode.values().forEach { mode ->
             Row(
@@ -673,8 +683,71 @@ private fun MainScreen(
         )
         Spacer(Modifier.height(16.dp))
 
+        // ------------------------------------------ Translation (X Lite style)
+        SectionTitle("翻译（已自动配置）")
+        Spacer(Modifier.height(4.dp))
+        Text(
+            "B站 Index-Translate 已自动配置：自动=2B快翻，点译文卡「✦ 精翻」切35B重翻；失败走自有 AI（可选），最后本地离线兜底。",
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            fontSize = 12.5.sp,
+        )
+        Spacer(Modifier.height(8.dp))
+        OutlinedTextField(
+            value = translateKey,
+            onValueChange = {
+                translateKey = it
+                Prefs.translateApiKey = it
+            },
+            label = { Text("翻译 Key（可选，不填也能用）") },
+            singleLine = true,
+            shape = RoundedCornerShape(12.dp),
+            visualTransformation = PasswordVisualTransformation(),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Spacer(Modifier.height(8.dp))
+        Text("翻译模型", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Spacer(Modifier.height(4.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            listOf("auto" to "自动", "35b" to "35B", "9b" to "9B", "2b" to "2B").forEach { (value, label) ->
+                FilterChip(
+                    selected = translateModel == value,
+                    onClick = {
+                        translateModel = value
+                        Prefs.translateModelChoice = value
+                    },
+                    colors = chipColors,
+                    label = { Text(label, fontSize = 13.sp, maxLines = 1) },
+                )
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text("自动翻译", fontSize = 14.5.sp, modifier = Modifier.weight(1f))
+            Switch(
+                checked = autoEnabled,
+                onCheckedChange = {
+                    autoEnabled = it
+                    Prefs.autoEnabled = it
+                },
+            )
+        }
+        Spacer(Modifier.height(16.dp))
+
         // ------------------------------------------ API settings
-        SectionTitle("AI API（OpenAI 兼容）")
+        SectionTitle("自有 AI（可选，OpenAI 兼容）")
+        Spacer(Modifier.height(4.dp))
+        Text(
+            "不填也能用：默认走 B站翻译。填了则作为 B站之后的第二兜底。",
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            fontSize = 12.5.sp,
+        )
         Spacer(Modifier.height(8.dp))
         OutlinedTextField(
             value = baseUrl,
@@ -717,12 +790,12 @@ private fun MainScreen(
         )
         Spacer(Modifier.height(6.dp))
         Text(
-            "提示：实时翻译建议使用快速非推理模型（如 gpt-4o-mini 等），带思考链的推理模型会明显增加首段等待。",
+            "提示：自有 AI 建议使用快速非推理模型（如 gpt-4o-mini 等），带思考链的推理模型会明显增加首段等待。",
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontSize = 12.sp,
         )
         Spacer(Modifier.height(10.dp))
-        Text("API 并发上限", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("翻译并发上限", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.height(4.dp))
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -775,7 +848,7 @@ private fun MainScreen(
                 Text("使用说明", fontWeight = FontWeight.Bold, fontSize = 16.sp)
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    "• 引擎策略：支持「离线先上屏 + API 后替换」与「API 优先 + 离线备用」，可在上方或悬浮菜单随时切换。\n" +
+                    "• 翻译链：B站 Index-Translate 2B 快翻 → 35B 兜底（免 Key）→ 自有 AI（可选）→ 本地离线兜底；引擎模式可在上方或悬浮菜单随时切换。\n" +
                         "• 局部区域持续翻译：框选指定区域后仅监测该区域画面变化，区域外干扰不影响重译；悬浮球会显示「译·区」。\n" +
                         "• 单击单次模式：单击悬浮球立即翻译一次，再点收起译文；长按悬浮球滑出菜单。\n" +
                         "• 视觉排版：采用 Claude 暖色纸墨配色与人文衬线字体（可切换现代黑体），多行段落带赤陶色引导边。\n" +
@@ -790,10 +863,10 @@ private fun MainScreen(
 }
 
 private fun engineModeDescription(mode: EngineMode): String = when (mode) {
-    EngineMode.OFFLINE_FIRST_API_REPLACE -> "先用内置离线模型快速上屏，再并发请求 API 替换为更地道译文。"
-    EngineMode.API_FIRST_OFFLINE_FALLBACK -> "优先直接请求 API 获取高质量译文；若未配置或断网/报错，自动切内置离线兜底。"
+    EngineMode.OFFLINE_FIRST_API_REPLACE -> "先用内置离线模型快速上屏，再并发请求 B站翻译替换为更地道译文。"
+    EngineMode.API_FIRST_OFFLINE_FALLBACK -> "优先 B站快翻（2B→35B，免 Key），失败走自有 AI（可选），断网/报错自动切本地离线兜底。"
     EngineMode.OFFLINE_ONLY -> "全程只使用内置离线模型，完全不出设备（需先下载离线语言包）。"
-    EngineMode.API_ONLY -> "仅使用在线 API 翻译，失败时直接提示 API 错误，不回退到离线。"
+    EngineMode.API_ONLY -> "仅使用在线翻译（B站快翻→自有 AI），失败时直接提示错误，不回退到离线。"
 }
 
 @Composable

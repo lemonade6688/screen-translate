@@ -71,6 +71,39 @@ class CaptureService : Service() {
     @Volatile
     private var lockedRegion: Rect? = null
 
+    // Last shown screen, for ✦ 精翻 (35B retranslate replaces 2B text in place).
+    @Volatile private var lastBlocks: List<TextBlock> = emptyList()
+    @Volatile private var lastTranslations: List<String?> = emptyList()
+    @Volatile private var lastToken: Long = -1
+
+    private fun refineBlock(index: Int) {
+        val blocks = lastBlocks
+        val token = lastToken
+        val text = blocks.getOrNull(index)?.text ?: return
+        mainHandler.post { overlay.setRefining(index, true) }
+        scope.launch {
+            try {
+                val refined = ApiEngine.refine(text)
+                mainHandler.post {
+                    overlay.setRefining(index, false)
+                    if (token == coordinator.currentToken && overlay.isShowing) {
+                        val updated = lastTranslations.toMutableList()
+                        if (index in updated.indices) {
+                            updated[index] = refined
+                            lastTranslations = updated
+                            overlay.show(blocks, updated, lockedRegion)
+                        }
+                    }
+                }
+            } catch (e: Exception) {
+                mainHandler.post {
+                    overlay.setRefining(index, false)
+                    toast("精翻失败：${e.message}")
+                }
+            }
+        }
+    }
+
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onCreate() {
@@ -78,6 +111,7 @@ class CaptureService : Service() {
         activeInstance = this
         Prefs.init(this)
         overlay = OverlayController(this)
+        overlay.onRefine = { index -> refineBlock(index) }
         offlineEngine = OfflineEngine()
         coordinator = TranslationCoordinator(scope, offlineEngine)
         floatingBall = FloatingBall(this, ballCallbacks)
@@ -341,6 +375,9 @@ class CaptureService : Service() {
                                 if (stageToken == coordinator.currentToken &&
                                     stateMachine.onTranslationStageShown(stageToken, System.currentTimeMillis())
                                 ) {
+                                    lastBlocks = stageBlocks
+                                    lastTranslations = stageTranslations
+                                    lastToken = stageToken
                                     overlay.show(stageBlocks, stageTranslations, currentRegion)
                                 }
                             }

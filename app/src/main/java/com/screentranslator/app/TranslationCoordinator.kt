@@ -158,7 +158,7 @@ class TranslationCoordinator(
                         missingPos.map { texts[it] },
                         allowDownloadWait = waitDownload,
                     ) ?: run {
-                        lastError = "内置离线语言包尚未下载完成（请在主界面下载离线包，或配置 API Key）"
+                        lastError = "内置离线语言包尚未下载完成（请在主界面下载离线包）"
                         return anyApplied
                     }
                     var newlyAdded = false
@@ -188,7 +188,7 @@ class TranslationCoordinator(
 
             suspend fun runApiStreaming(): Boolean {
                 if (!ApiEngine.isConfigured()) {
-                    lastError = "API 未配置（请在主界面填写 Base URL、Key 和模型）"
+                    lastError = "在线翻译不可用"
                     return false
                 }
                 val toRequest = mutableListOf<IndexedValue<String>>()
@@ -231,7 +231,7 @@ class TranslationCoordinator(
                 apiTaskCount = stats.taskCount
                 failedBlocks = stats.failedBlocks
                 if (stats.lastError != null) {
-                    lastError = "API 翻译失败：${stats.lastError}"
+                    lastError = "在线翻译失败：${stats.lastError}"
                 }
                 // Force-flush the final paragraph(s) immediately.
                 synchronized(stateLock) {

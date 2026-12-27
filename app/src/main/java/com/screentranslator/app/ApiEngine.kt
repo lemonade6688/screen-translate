@@ -217,16 +217,40 @@ object ApiEngine {
 
     private data class Endpoint(val url: String, val key: String, val model: String, val browserUa: Boolean)
 
+    private fun bilibiliKey(): String = Prefs.translateApiKey.ifBlank { "dummy" }
+
     private fun endpoints(): List<Endpoint> {
-        val list = mutableListOf(
-            Endpoint("https://index-translate.bilibili.com/v1/chat/completions", "dummy", "Index-Translate-2B", true),
-            Endpoint("https://index-translate.bilibili.com/v1/chat/completions", "dummy", "Index-Translate-35B-A3B", true),
-        )
+        val url = "https://index-translate.bilibili.com/v1/chat/completions"
+        val models = when (Prefs.translateModelChoice) {
+            "35b" -> listOf("Index-Translate-35B-A3B", "Index-Translate-2B")
+            "9b" -> listOf("Index-Translate-9B", "Index-Translate-2B", "Index-Translate-35B-A3B")
+            else -> listOf("Index-Translate-2B", "Index-Translate-35B-A3B") // auto / 2b: fast first
+        }
+        val list = models.map { Endpoint(url, bilibiliKey(), it, true) }.toMutableList()
         if (ownAiConfigured()) {
             val base = Prefs.apiBaseUrl.trim().trimEnd('/')
             if (base.startsWith("http")) list.add(Endpoint("$base/chat/completions", Prefs.apiKey, Prefs.apiModel, false))
         }
         return list
+    }
+
+    /** ✦ 精翻: retranslate with 35B, retry once, then own-AI fallback. */
+    suspend fun refine(text: String): String {
+        val url = "https://index-translate.bilibili.com/v1/chat/completions"
+        val chain = mutableListOf(Endpoint(url, bilibiliKey(), "Index-Translate-35B-A3B", true))
+        if (ownAiConfigured()) {
+            val base = Prefs.apiBaseUrl.trim().trimEnd('/')
+            if (base.startsWith("http")) chain.add(Endpoint("$base/chat/completions", Prefs.apiKey, Prefs.apiModel, false))
+        }
+        var last: Exception? = null
+        for (ep in chain) {
+            repeat(2) { attempt ->
+                try { return executeAt(ep, text) }
+                catch (ce: CancellationException) { throw ce }
+                catch (e: Exception) { last = e; if (attempt == 0) delay(RETRY_BACKOFF_MS) }
+            }
+        }
+        throw last ?: IOException("精翻失败")
     }
 
     private suspend fun executeSingleRequest(text: String): String {

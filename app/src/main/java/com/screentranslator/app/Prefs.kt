@@ -117,6 +117,21 @@ object Prefs {
                 .apply()
         }
 
+    /** Bilibili translation model choice: auto / 35b / 9b / 2b (X Lite style). */
+    var translateModelChoice: String
+        get() = prefsHolder.getString(KEY_TRANSLATE_MODEL, "auto") ?: "auto"
+        set(value) = prefsHolder.edit().putString(KEY_TRANSLATE_MODEL, value).apply()
+
+    /** Optional Bilibili translation key, encrypted; empty = dummy key. */
+    var translateApiKey: String
+        get() = KeyCrypto.decrypt(prefsHolder.getString(KEY_TRANSLATE_KEY_ENC, null) ?: "")
+        set(value) {
+            val trimmed = value.trim()
+            val encrypted = KeyCrypto.encrypt(trimmed)
+            if (trimmed.isNotEmpty() && encrypted.isEmpty()) return
+            prefsHolder.edit().putString(KEY_TRANSLATE_KEY_ENC, encrypted).apply()
+        }
+
     var apiModel: String
         get() = prefsHolder.getString(KEY_MODEL, "gpt-4o-mini") ?: ""
         set(value) = prefsHolder.edit().putString(KEY_MODEL, value.trim()).apply()
@@ -153,4 +168,6 @@ object Prefs {
     private const val KEY_DELAY = "stable_delay_ms"
     private const val KEY_FONT_SCALE = "font_scale"
     private const val KEY_AUTO = "auto_enabled"
+    private const val KEY_TRANSLATE_MODEL = "translate_model_choice"
+    private const val KEY_TRANSLATE_KEY_ENC = "translate_api_key_enc"
 }

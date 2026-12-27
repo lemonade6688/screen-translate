@@ -19,10 +19,10 @@ data class TranslatedBlock(
 )
 
 enum class EngineMode(val label: String, val shortLabel: String) {
-    OFFLINE_FIRST_API_REPLACE("离线先上屏 + API 后替换", "离线先上屏"),
-    API_FIRST_OFFLINE_FALLBACK("API 优先 + 离线备用", "API优先"),
+    OFFLINE_FIRST_API_REPLACE("离线先上屏 + B站后替换", "离线先上屏"),
+    API_FIRST_OFFLINE_FALLBACK("B站快翻优先 + 离线兜底（推荐）", "B站优先"),
     OFFLINE_ONLY("仅内置离线", "仅离线"),
-    API_ONLY("仅在线 API", "仅API"),
+    API_ONLY("仅在线（B站快翻）", "仅在线"),
 }
 
 enum class ThemeMode(val label: String) {

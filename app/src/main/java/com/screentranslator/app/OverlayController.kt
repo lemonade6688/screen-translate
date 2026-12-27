@@ -17,7 +17,10 @@ import android.text.Layout
 import android.text.StaticLayout
 import android.text.TextPaint
 import android.util.TypedValue
+import android.graphics.drawable.GradientDrawable
+import android.view.Gravity
 import android.view.View
+import android.widget.TextView
 import android.view.WindowManager
 import kotlin.math.ceil
 import kotlin.math.max
@@ -55,6 +58,16 @@ class OverlayController(private val context: Context) {
     @Volatile
     var activeCardRects: List<Rect> = emptyList()
         private set
+
+    /** ✦ 精翻 tapped on card [index]; 2B text stays until 35B replaces it. */
+    var onRefine: ((Int) -> Unit)? = null
+    private val refiningIndices = mutableSetOf<Int>()
+    private val chipViews = mutableListOf<TextView>()
+
+    fun setRefining(index: Int, refining: Boolean) {
+        if (refining) refiningIndices.add(index) else refiningIndices.remove(index)
+        syncChips()
+    }
 
     fun getScrimBlend(): ScrimBlend = ScrimBlend(
         windowAlpha = windowAlpha,
@@ -119,6 +132,53 @@ class OverlayController(private val context: Context) {
             }
         }
         overlayView.invalidate()
+        overlayView.post { syncChips() }
+    }
+
+    private fun syncChips() {
+        val overlayView = view
+        val cards = if (isShowing && overlayView != null) overlayView.cardChips() else emptyList()
+        // Reuse/create chip windows anchored inside each card's top-right.
+        while (chipViews.size > cards.size) {
+            val v = chipViews.removeAt(chipViews.lastIndex)
+            runCatching { windowManager.removeView(v) }
+        }
+        cards.forEachIndexed { pos, (index, rect) ->
+            val chipW = (62 * density).toInt()
+            val chipH = (24 * density).toInt()
+            val chip = if (pos < chipViews.size) chipViews[pos] else TextView(context).also { created ->
+                created.gravity = Gravity.CENTER
+                created.textSize = 11f
+                created.setTextColor(Color.rgb(201, 100, 66))
+                created.background = GradientDrawable().apply {
+                    cornerRadius = 12f * density
+                    setColor(Color.argb(217, 252, 251, 248))
+                    setStroke((1f * density).toInt(), Color.argb(160, 201, 100, 66))
+                }
+                val params = WindowManager.LayoutParams(
+                    chipW, chipH, overlayType(),
+                    WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                        WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+                    PixelFormat.TRANSLUCENT,
+                ).apply { gravity = Gravity.TOP or Gravity.START }
+                windowManager.addView(created, params)
+                chipViews.add(created)
+            }
+            chip.text = if (index in refiningIndices) "精翻中…" else "✦ 精翻"
+            chip.setOnClickListener { if (index !in refiningIndices) onRefine?.invoke(index) }
+            val params = chip.layoutParams as WindowManager.LayoutParams
+            params.x = (rect.right - chipW - 4 * density).toInt().coerceAtLeast(0)
+            params.y = (rect.top + 3 * density).toInt().coerceAtLeast(0)
+            params.width = chipW
+            params.height = chipH
+            runCatching { windowManager.updateViewLayout(chip, params) }
+        }
+    }
+
+    private fun removeChips() {
+        chipViews.forEach { runCatching { windowManager.removeView(it) } }
+        chipViews.clear()
+        refiningIndices.clear()
     }
 
     fun applyTheme() {
@@ -135,6 +195,7 @@ class OverlayController(private val context: Context) {
     }
 
     fun hide() {
+        removeChips()
         val overlayView = view ?: return
         isShowing = false
         activeCardRects = emptyList()
@@ -143,6 +204,7 @@ class OverlayController(private val context: Context) {
     }
 
     fun destroy() {
+        removeChips()
         fadeAnimator?.cancel()
         view?.let { runCatching { windowManager.removeView(it) } }
         view = null
@@ -200,6 +262,7 @@ class OverlayController(private val context: Context) {
     )
 
     private data class RenderCard(
+        val index: Int,
         val rect: RectF,
         val layout: StaticLayout,
         val padH: Float,
@@ -365,6 +428,20 @@ class OverlayController(private val context: Context) {
                 // Not laid out yet: previous screen's rects must not mask the
                 // frame-diff (stale masks can re-open the self-capture loop).
                 activeCardRects = emptyList()
+            }
+        }
+
+        fun cardChips(): List<Pair<Int, RectF>> {
+            if (layoutDirty && ocrBlocks.isNotEmpty() && width > 0 && height > 0) {
+                rebuildRenderCards()
+            }
+            val loc = IntArray(2)
+            if (isAttachedToWindow) getLocationOnScreen(loc)
+            return renderCards.map { card ->
+                card.index to RectF(
+                    card.rect.left + loc[0], card.rect.top + loc[1],
+                    card.rect.right + loc[0], card.rect.bottom + loc[1],
+                )
             }
         }
 
@@ -621,7 +698,7 @@ class OverlayController(private val context: Context) {
                     }
                 }
                 val rect = RectF(d.left, top, d.right, top + cardH)
-                built.add(RenderCard(rect, finalLayout, padH, padV))
+                built.add(RenderCard(d.index, rect, finalLayout, padH, padV))
             }
 
             val loc = IntArray(2)
