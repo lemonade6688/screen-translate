@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 悬浮翻译启动屏图标（浅色）：透明矢量 A+文，呼应桌面图标 A/译卡片但不重绘桌面图标。
+     内容收进 108 视口中央安全圆（半径 30，含笔画半径最远约 28.8），
+     Android 12+ 圆形遮罩不裁切。A 陶土橙、文墨色。 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:pathData="M32,67 L40.5,41 L49,67"
+        android:strokeColor="#C96442" android:strokeWidth="4.5"
+        android:fillColor="@android:color/transparent"
+        android:strokeLineCap="round" android:strokeLineJoin="round"/>
+    <path android:pathData="M35.6,58.5 L45.4,58.5"
+        android:strokeColor="#C96442" android:strokeWidth="4.5"
+        android:fillColor="@android:color/transparent"
+        android:strokeLineCap="round"/>
+    <path android:pathData="M68.5,37 L67,42"
+        android:strokeColor="#191816" android:strokeWidth="4.5"
+        android:fillColor="@android:color/transparent"
+        android:strokeLineCap="round"/>
+    <path android:pathData="M59,46.5 L77,46.5"
+        android:strokeColor="#191816" android:strokeWidth="4.5"
+        android:fillColor="@android:color/transparent"
+        android:strokeLineCap="round"/>
+    <path android:pathData="M69,47 L59.5,68"
+        android:strokeColor="#191816" android:strokeWidth="4.5"
+        android:fillColor="@android:color/transparent"
+        android:strokeLineCap="round"/>
+    <path android:pathData="M65,56 L76.5,68"
+        android:strokeColor="#191816" android:strokeWidth="4.5"
+        android:fillColor="@android:color/transparent"
+        android:strokeLineCap="round"/>
+</vector>
