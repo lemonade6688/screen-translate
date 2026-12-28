@@ -184,6 +184,14 @@ private fun MainScreen(
     onThemeModeChange: (ThemeMode) -> Unit,
 ) {
     val context = LocalContext.current
+    val versionName = remember {
+        try {
+            context.packageManager.getPackageInfo(context.packageName, 0).versionName
+                ?.takeIf { it.isNotBlank() }
+        } catch (e: Exception) {
+            null
+        }
+    }
     val coroutineScope = rememberCoroutineScope()
     val mainHandler = remember { Handler(Looper.getMainLooper()) }
 
@@ -340,7 +348,7 @@ private fun MainScreen(
                 modifier = Modifier.weight(1f),
             )
             Text(
-                "v0.3.9",
+                versionName?.let { "v$it" } ?: "v—",
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Medium,
                 color = MaterialTheme.colorScheme.primary,
