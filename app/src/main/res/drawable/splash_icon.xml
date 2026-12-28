@@ -1,32 +1,29 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 悬浮翻译启动屏图标（浅色）：透明矢量 A+文，呼应桌面图标 A/译卡片但不重绘桌面图标。
-     内容收进 108 视口中央安全圆（半径 30，含笔画半径最远约 28.8），
-     Android 12+ 圆形遮罩不裁切。A 陶土橙、文墨色。 -->
+<!-- 悬浮翻译启动屏图标（B 光环，浅/夜共用）：细线圆环 + 蓝色光晕弧 + 中央白「译」。
+     底色已统一中间色 #6E7278（华为安卓12 启动屏不读夜间资源）。
+     108 视口，图形半径约 34.5，收进中心 72dp 圆形遮罩安全区。桌面图标不动。 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
-    <path android:pathData="M32,67 L40.5,41 L49,67"
-        android:strokeColor="#C96442" android:strokeWidth="4.5"
-        android:fillColor="@android:color/transparent"
-        android:strokeLineCap="round" android:strokeLineJoin="round"/>
-    <path android:pathData="M35.6,58.5 L45.4,58.5"
-        android:strokeColor="#C96442" android:strokeWidth="4.5"
-        android:fillColor="@android:color/transparent"
-        android:strokeLineCap="round"/>
-    <path android:pathData="M68.5,37 L67,42"
-        android:strokeColor="#191816" android:strokeWidth="4.5"
-        android:fillColor="@android:color/transparent"
-        android:strokeLineCap="round"/>
-    <path android:pathData="M59,46.5 L77,46.5"
-        android:strokeColor="#191816" android:strokeWidth="4.5"
-        android:fillColor="@android:color/transparent"
-        android:strokeLineCap="round"/>
-    <path android:pathData="M69,47 L59.5,68"
-        android:strokeColor="#191816" android:strokeWidth="4.5"
-        android:fillColor="@android:color/transparent"
-        android:strokeLineCap="round"/>
-    <path android:pathData="M65,56 L76.5,68"
-        android:strokeColor="#191816" android:strokeWidth="4.5"
-        android:fillColor="@android:color/transparent"
-        android:strokeLineCap="round"/>
+    <!-- faint inner ring -->
+    <path android:pathData="M54,27.5 A26.5,26.5 0 1 1 53.99,27.5 Z"
+        android:strokeColor="#FFFFFF" android:strokeAlpha="0.16" android:strokeWidth="0.8"
+        android:fillColor="@android:color/transparent"/>
+    <!-- main thin ring -->
+    <path android:pathData="M54,23 A31,31 0 1 1 53.99,23 Z"
+        android:strokeColor="#FFFFFF" android:strokeAlpha="0.92" android:strokeWidth="1.6"
+        android:fillColor="@android:color/transparent"/>
+    <!-- blue glow arc: wide soft layers under a bright core -->
+    <path android:pathData="M43.4,24.86 A31,31 0 0 1 83.13,64.6"
+        android:strokeColor="#5EA8FF" android:strokeAlpha="0.16" android:strokeWidth="7"
+        android:strokeLineCap="round" android:fillColor="@android:color/transparent"/>
+    <path android:pathData="M43.4,24.86 A31,31 0 0 1 83.13,64.6"
+        android:strokeColor="#5EA8FF" android:strokeAlpha="0.34" android:strokeWidth="4"
+        android:strokeLineCap="round" android:fillColor="@android:color/transparent"/>
+    <path android:pathData="M43.4,24.86 A31,31 0 0 1 83.13,64.6"
+        android:strokeColor="#9CD0FF" android:strokeAlpha="0.95" android:strokeWidth="2.2"
+        android:strokeLineCap="round" android:fillColor="@android:color/transparent"/>
+    <!-- central yi glyph (Noto Serif CJK outline, scaled to 29 units) -->
+    <path android:pathData="M41.54 39.5 41.16 39.72C42.56 41.19 44.35 43.58 44.86 45.37C47.06 46.87 48.56 42.34 41.54 39.5ZM45.34 49.29C45.94 49.17 46.39 48.94 46.52 48.72L44.41 46.97L43.42 48.05H39.02L39.31 49.01H43.33V62.95C43.33 63.52 43.2 63.71 42.18 64.22L43.58 66.84C43.9 66.68 44.29 66.27 44.44 65.66C46.61 62.98 48.53 60.33 49.49 59.02L49.1 58.64C47.79 59.85 46.49 61.07 45.34 62.09ZM63.87 54.21 62.47 56.03H58.74V53.06C59.54 52.93 59.79 52.64 59.89 52.23L56.7 51.85V56.03H49.8L50.06 56.98H56.7V61.29H48.56L48.82 62.22H56.7V68.5H57.08C57.88 68.5 58.74 68.05 58.74 67.8V62.22H67.54C67.99 62.22 68.31 62.06 68.4 61.7C67.32 60.72 65.6 59.34 65.6 59.34L64.07 61.29H58.74V56.98H65.76C66.17 56.98 66.49 56.82 66.55 56.47C65.56 55.48 63.87 54.21 63.87 54.21ZM56.95 48.85C54.21 50.89 50.83 52.48 46.87 53.6L47.09 54.14C51.59 53.22 55.32 51.75 58.32 49.77C60.78 51.3 63.75 52.36 67.19 53.09C67.45 52.1 68.05 51.5 68.91 51.34L68.98 50.99C65.6 50.54 62.53 49.77 59.92 48.59C62.06 46.9 63.75 44.89 65.02 42.59C65.79 42.56 66.14 42.5 66.39 42.21L64.16 40.11L62.69 41.41H48.62L48.91 42.34H51.88C53.06 45.05 54.75 47.19 56.95 48.85ZM58.29 47.76C55.87 46.39 53.95 44.6 52.64 42.34H62.6C61.55 44.35 60.11 46.17 58.29 47.76Z"
+        android:fillColor="#FFFFFF"/>
 </vector>
