@@ -1,15 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Explicit splash (light): unified mid-tone bg (Huawei Android 12
-     splash ignores night resources, avoids white flash in dark mode), centred transparent A+文, no delay. -->
+<!-- System splash layer: solid warm charcoal matching the custom scan
+     splash (MainActivity), no icon, so the two layers read as one.
+     Same colour light/night: Huawei Android 12 splash ignores night
+     resources, and the custom splash is always warm charcoal. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item>
         <shape android:shape="rectangle">
-            <solid android:color="#6E7278" />
+            <solid android:color="#26221E" />
         </shape>
     </item>
-    <item
-        android:width="96dp"
-        android:height="96dp"
-        android:gravity="center"
-        android:drawable="@drawable/splash_icon" />
 </layer-list>

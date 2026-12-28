@@ -12,8 +12,8 @@ android {
         applicationId = "com.screentranslator.app"
         minSdk = 29
         targetSdk = 35
-        versionCode = 17
-        versionName = "0.3.12"
+        versionCode = 18
+        versionName = "0.3.13"
         ndk {
             abiFilters += "arm64-v8a"
         }

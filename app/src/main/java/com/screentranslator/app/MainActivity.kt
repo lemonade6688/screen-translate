@@ -17,7 +17,11 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -25,7 +29,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -65,10 +72,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -76,6 +85,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 // Claude warm parchment & ink palette
@@ -117,7 +127,9 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Prefs.init(this)
+        val coldStart = savedInstanceState == null
         setContent {
+            var showSplash by remember { mutableStateOf(coldStart) }
             var themeMode by remember { mutableStateOf(Prefs.themeMode) }
             val systemDark = isSystemInDarkTheme()
             val isDark = when (themeMode) {
@@ -141,6 +153,7 @@ class MainActivity : ComponentActivity() {
                 }
             }
             MaterialTheme(colorScheme = colorScheme) {
+              Box(modifier = Modifier.fillMaxSize()) {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = colorScheme.background,
@@ -155,6 +168,10 @@ class MainActivity : ComponentActivity() {
                         },
                     )
                 }
+                if (showSplash) {
+                    ScanSplash(onDone = { showSplash = false })
+                }
+              }
             }
         }
     }
@@ -174,6 +191,130 @@ class MainActivity : ComponentActivity() {
         @Volatile
         var isInForeground: Boolean = false
             private set
+    }
+}
+
+/**
+ * Custom cold-start splash: a terracotta scan line sweeps over "Hello"
+ * and it becomes 「你好」 — the app's whole job in one gesture.
+ * Serif type throughout (system serif family, no bundled font).
+ * ~1s, tap to skip, hard timeout so cold start can never hang here.
+ */
+@Composable
+private fun ScanSplash(onDone: () -> Unit) {
+    val bg = Color(0xFF26221E)
+    val cream = Color(0xFFF5F1E8)
+    val terracotta = Color(0xFFE8A87C)
+    val progress = remember { Animatable(0f) }
+    val fade = remember { Animatable(1f) }
+    var finished by remember { mutableStateOf(false) }
+    fun finish() {
+        if (!finished) {
+            finished = true
+            onDone()
+        }
+    }
+    LaunchedEffect(Unit) {
+        // Hard cap: whatever happens, leave within 1.6s.
+        launch {
+            delay(1600)
+            finish()
+        }
+        progress.animateTo(1f, tween(durationMillis = 780, easing = FastOutSlowInEasing))
+        delay(220)
+        fade.animateTo(0f, tween(durationMillis = 180))
+        finish()
+    }
+    val view = LocalView.current
+    if (!view.isInEditMode) {
+        SideEffect {
+            val window = (view.context as Activity).window
+            @Suppress("DEPRECATION")
+            window.statusBarColor = bg.toArgb()
+            @Suppress("DEPRECATION")
+            window.navigationBarColor = bg.toArgb()
+            WindowCompat.getInsetsController(window, view).apply {
+                isAppearanceLightStatusBars = false
+                isAppearanceLightNavigationBars = false
+            }
+        }
+    }
+    val p = progress.value
+    val helloAlpha = ((0.58f - p) / 0.26f).coerceIn(0f, 1f)
+    val nihaoAlpha = ((p - 0.34f) / 0.26f).coerceIn(0f, 1f)
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .graphicsLayer { alpha = fade.value }
+            .clickable { finish() },
+        contentAlignment = Alignment.Center,
+    ) {
+        Surface(modifier = Modifier.fillMaxSize(), color = bg) {}
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(
+                modifier = Modifier
+                    .width(260.dp)
+                    .height(120.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = "Hello",
+                    color = cream.copy(alpha = 0.88f * helloAlpha),
+                    fontFamily = FontFamily.Serif,
+                    fontStyle = FontStyle.Italic,
+                    fontWeight = FontWeight.Normal,
+                    fontSize = 44.sp,
+                    letterSpacing = 1.sp,
+                )
+                Text(
+                    text = "你好",
+                    color = cream.copy(alpha = nihaoAlpha),
+                    fontFamily = FontFamily.Serif,
+                    fontWeight = FontWeight.Medium,
+                    fontSize = 48.sp,
+                    letterSpacing = 6.sp,
+                )
+                // Scan line with soft glow, sweeping top to bottom.
+                val lineY = (-52 + 104 * p).dp
+                val lineAlpha = if (p <= 0f || p >= 1f) 0f else 1f
+                Box(
+                    modifier = Modifier
+                        .offset(y = lineY)
+                        .width(190.dp)
+                        .height(7.dp)
+                        .graphicsLayer { alpha = 0.22f * lineAlpha },
+                ) {
+                    Surface(modifier = Modifier.fillMaxSize(), color = terracotta) {}
+                }
+                Box(
+                    modifier = Modifier
+                        .offset(y = lineY)
+                        .width(190.dp)
+                        .height(2.dp)
+                        .graphicsLayer { alpha = lineAlpha },
+                ) {
+                    Surface(modifier = Modifier.fillMaxSize(), color = terracotta) {}
+                }
+            }
+            Spacer(modifier = Modifier.height(26.dp))
+            Text(
+                text = "悬浮翻译",
+                color = cream.copy(alpha = 0.92f),
+                fontFamily = FontFamily.Serif,
+                fontWeight = FontWeight.Medium,
+                fontSize = 17.sp,
+                letterSpacing = 8.sp,
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = "整屏翻译 · 停滚即译",
+                color = cream.copy(alpha = 0.55f),
+                fontFamily = FontFamily.Serif,
+                fontWeight = FontWeight.Normal,
+                fontSize = 12.sp,
+                letterSpacing = 3.sp,
+            )
+        }
     }
 }
 
