@@ -2,6 +2,7 @@ package com.screentranslator.app
 
 import android.animation.ValueAnimator
 import android.content.Context
+import android.content.res.ColorStateList
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
@@ -10,6 +11,7 @@ import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.RippleDrawable
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -84,7 +86,7 @@ class FloatingBall(
             typeface = Typeface.create(Typeface.SERIF, Typeface.BOLD)
             background = createBallBackground(isDark)
             setTextColor(createBallTextColor(isDark))
-            elevation = 8f * density
+            elevation = 2f * density // window is exact-size; large elevation shadow clips into a hard dark edge
         }
         val params = WindowManager.LayoutParams(
             ballSize,
@@ -421,7 +423,7 @@ class FloatingBall(
                 (6 * density).toInt(), (6 * density).toInt(),
                 (6 * density).toInt(), (6 * density).toInt(),
             )
-            elevation = 10f * density
+            elevation = 2f * density // as above: avoid clipped-shadow black edge
         }
 
         fun addDivider() {
@@ -450,8 +452,20 @@ class FloatingBall(
                     }
                 )
                 setPadding(
-                    (14 * density).toInt(), (11 * density).toInt(),
-                    (14 * density).toInt(), (11 * density).toInt(),
+                    (14 * density).toInt(), (14 * density).toInt(),
+                    (14 * density).toInt(), (14 * density).toInt(),
+                )
+                contentDescription = label
+                isClickable = true
+                background = RippleDrawable(
+                    ColorStateList.valueOf(
+                        if (isDark) Color.argb(48, 248, 246, 240) else Color.argb(36, 201, 100, 66)
+                    ),
+                    null,
+                    GradientDrawable().apply {
+                        cornerRadius = 10f * density
+                        setColor(Color.WHITE)
+                    },
                 )
                 setOnClickListener { action(this) }
             }
@@ -506,7 +520,7 @@ class FloatingBall(
 
         val menuWidth = (210 * density).toInt()
         val (screenW, screenH) = screenSize()
-        val menuHeight = (itemCount * 46 * density).toInt()
+        val menuHeight = (itemCount * 50 * density).toInt() + (16 * density).toInt()
         val menuX = if (params.x + ballSize / 2 < screenW / 2) {
             min(params.x + ballSize + (8 * density).toInt(), screenW - menuWidth)
         } else {
@@ -554,7 +568,10 @@ class FloatingBall(
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
                 WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
             PixelFormat.TRANSLUCENT,
-        )
+        ).apply {
+            layoutInDisplayCutoutMode =
+                WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+        }
         windowManager.addView(view, params)
         regionView = view
     }
