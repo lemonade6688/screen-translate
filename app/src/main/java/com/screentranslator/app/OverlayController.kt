@@ -94,6 +94,10 @@ class OverlayController(private val context: Context) {
                     WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
                 PixelFormat.TRANSLUCENT,
             ).apply {
+                // Cover the cutout/status area too, else the scrim stops
+                // short and leaves an unscrimmed band (black-edge/色带).
+                layoutInDisplayCutoutMode =
+                    WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                     val im = context.getSystemService(Context.INPUT_SERVICE) as? InputManager
                     val maxAlpha = im?.maximumObscuringOpacityForTouch ?: 0.8f
@@ -139,14 +143,16 @@ class OverlayController(private val context: Context) {
         val show = isShowing && Prefs.refineMode == RefineMode.SCREEN
         if (!show) { removeRefineButton(); return }
         val btnW = (112 * density).toInt()
-        val btnH = (36 * density).toInt()
+        val btnH = (48 * density).toInt()
         val btn = refineButton ?: TextView(context).also { created ->
             created.gravity = Gravity.CENTER
             created.textSize = 13f
             created.setTextColor(Color.rgb(255, 255, 255))
+            created.contentDescription = "整屏精翻"
             created.background = GradientDrawable().apply {
-                cornerRadius = 18f * density
+                cornerRadius = 24f * density
                 setColor(Color.argb(242, 201, 100, 66))
+                setStroke((1f * density).toInt().coerceAtLeast(1), Color.argb(160, 120, 52, 30))
             }
             val dm = context.resources.displayMetrics
             val params = WindowManager.LayoutParams(
@@ -355,24 +361,24 @@ class OverlayController(private val context: Context) {
                 borderPaint.strokeWidth = 1.1f * density
                 borderPaint.color = darkColor.borderColorInt
                 accentPaint.color = darkColor.borderColorInt
-                shadowOuterPaint.color = Color.argb(38, 0, 0, 0)
-                shadowInnerPaint.color = Color.argb(56, 0, 0, 0)
+                shadowOuterPaint.color = Color.argb(24, 24, 18, 12)
+                shadowInnerPaint.color = Color.argb(36, 24, 18, 12)
                 cornerPaint.color = Color.argb(190, 235, 132, 99)
             } else {
                 bgPaint.color = Color.rgb(252, 251, 248)       // #FCFBF8 crisp warm paper
                 borderPaint.strokeWidth = 1f * density
                 borderPaint.color = lightColor.borderColorInt
                 accentPaint.color = lightColor.accentColorInt
-                shadowOuterPaint.color = Color.argb(14, 15, 23, 42)
-                shadowInnerPaint.color = Color.argb(20, 15, 23, 42)
+                shadowOuterPaint.color = Color.argb(14, 64, 44, 28)
+                shadowInnerPaint.color = Color.argb(20, 64, 44, 28)
                 cornerPaint.color = Color.argb(185, 201, 100, 66)
             }
             scrimPaint.color = when (scrim) {
                 ScrimLevel.STRONG -> {
-                    if (nextDarkCard) Color.argb(158, 0, 0, 0) else Color.argb(56, 15, 18, 24)
+                    if (nextDarkCard) Color.argb(158, 18, 14, 10) else Color.argb(56, 24, 18, 14)
                 }
                 ScrimLevel.MEDIUM -> {
-                    if (nextDarkCard) Color.argb(96, 0, 0, 0) else Color.argb(26, 15, 18, 24)
+                    if (nextDarkCard) Color.argb(96, 18, 14, 10) else Color.argb(26, 24, 18, 14)
                 }
                 ScrimLevel.NONE -> Color.TRANSPARENT
             }
@@ -787,7 +793,6 @@ class OverlayController(private val context: Context) {
                 )
                 canvas.drawRoundRect(shadowRect, cardRadius + innerExpand, cardRadius + innerExpand, shadowInnerPaint)
 
-                canvas.drawRoundRect(r, cardRadius, cardRadius, bgPaint)
                 canvas.drawRoundRect(r, cardRadius, cardRadius, bgPaint)
                 canvas.drawRoundRect(r, cardRadius, cardRadius, borderPaint)
 
