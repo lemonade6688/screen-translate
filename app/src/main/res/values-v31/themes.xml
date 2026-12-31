@@ -4,10 +4,10 @@
         <item name="android:colorBackground">#FAF9F5</item>
         <item name="android:windowBackground">@drawable/splash_background</item>
         <item name="android:textColorPrimary">#191816</item>
-        <item name="android:statusBarColor">#FAF9F5</item>
-        <item name="android:navigationBarColor">#FAF9F5</item>
-        <item name="android:windowLightStatusBar">true</item>
-        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:statusBarColor">#26221E</item>
+        <item name="android:navigationBarColor">#26221E</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
         <item name="android:colorAccent">#C96442</item>
         <item name="android:fontFamily">sans</item>
         <item name="android:windowSplashScreenBackground">#26221E</item>
