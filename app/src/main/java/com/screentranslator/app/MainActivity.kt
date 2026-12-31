@@ -138,6 +138,11 @@ class MainActivity : ComponentActivity() {
                 ThemeMode.SYSTEM -> systemDark
             }
             val colorScheme = if (isDark) ClaudeDarkColors else ClaudeLightColors
+            // Read here (not only in the Box below) so this scope recomposes
+            // when the splash ends and the SideEffect restores status/nav bar
+            // colours; otherwise the splash's charcoal bars can stick as
+            // black bands above/below the main screen.
+            val splashShowing = showSplash
             val view = LocalView.current
             if (!view.isInEditMode) {
                 SideEffect {
@@ -168,7 +173,7 @@ class MainActivity : ComponentActivity() {
                         },
                     )
                 }
-                if (showSplash) {
+                if (splashShowing) {
                     ScanSplash(onDone = { showSplash = false })
                 }
               }
@@ -845,6 +850,7 @@ private fun MainScreen(
                 onCheckedChange = {
                     autoEnabled = it
                     Prefs.autoEnabled = it
+                    CaptureService.notifyModeOrStyleChanged()
                 },
             )
         }
